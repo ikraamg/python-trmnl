@@ -32,6 +32,7 @@ if TYPE_CHECKING:
         ("get_device", {"device_id": 42793}, "devices/42793", "device"),
         ("get_me", {}, "me", "me"),
         ("get_me", {}, "me", "me_without_api_key"),
+        ("get_me", {}, "me", "me_without_names"),
         ("get_playlist_items", {}, "playlists/items", "playlist_items"),
         ("get_plugin_settings", {}, "plugin_settings", "plugin_settings"),
     ],
@@ -40,6 +41,7 @@ if TYPE_CHECKING:
         "get_device",
         "get_me",
         "get_me_without_api_key",
+        "get_me_without_names",
         "get_playlist_items",
         "get_plugin_settings",
     ],
@@ -104,6 +106,26 @@ async def test_create_plugin_setting_by_keyname(
         METH_POST,
         headers=HEADERS,
         json={"name": "Home", "plugin_keyname": "home_assistant"},
+    )
+
+
+async def test_migrate_to_oauth(
+    responses: aiointercept,
+    client: TRMNLClient,
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Test trading the account API key for an OAuth token."""
+    responses.post(
+        f"{URL}oauth/migrations",
+        status=201,
+        body=load_fixture("oauth_token.json"),
+    )
+    assert await client.migrate_to_oauth("home-assistant", "Home") == snapshot
+    responses.assert_called_once_with(
+        f"{URL}oauth/migrations",
+        METH_POST,
+        headers=HEADERS,
+        json={"client_id": "home-assistant", "name": "Home"},
     )
 
 
